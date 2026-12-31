@@ -1,0 +1,21 @@
+name: validate
+on: {push: {branches: ['validate/**']}}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {src: [upstream, fixed]}}
+    steps:
+      - uses: actions/checkout@v5
+        with: {submodules: recursive}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with: {node-version: 24}
+      - run: pnpm install --frozen-lockfile
+      - run: ./scripts/arborium-rt apply-patches
+      - if: matrix.src == 'upstream'
+        run: |
+          sed -i 's/end: s.end.min(source_len),/end: s.end,/' src/highlight.rs && git diff --stat
+      - run: cargo test --lib
+      - if: always() && matrix.src == 'fixed'
+        run: rustfmt --edition 2024 --check src/highlight.rs
