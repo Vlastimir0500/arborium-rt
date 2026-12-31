@@ -1,0 +1,19 @@
+name: validate
+on: {push: {branches: ['validate/**']}}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - run: pip install tree-sitter tree-sitter-markdown
+      - run: |
+          python - <<'P'
+          import tree_sitter as t, tree_sitter_markdown as m
+          p=t.Parser(t.Language(m.language()))
+          for s in [b"text\n\n    code\n", b"```js\nx\n```\n", b"# Title\n", b"a\n\n---\n"]:
+              def w(n):
+                  if n.type in('indented_code_block','fenced_code_block','thematic_break','inline'): print('RESULT',s,n.type,n.start_byte,n.end_byte,'len',len(s))
+                  for c in n.children: w(c)
+              w(p.parse(s).root_node)
+          P
